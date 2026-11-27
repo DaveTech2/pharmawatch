@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>PharmaWatch · post-quantum drug safety sidechain</title>
+<link rel="stylesheet" href="style.css" />
+</head>
+<body>
+<header>
+  <div class="brand"><span class="logo">✚</span> PharmaWatch <small>on QoreChain diana</small></div>
+  <div class="view">
+    <button data-view="public" class="on">Public view</button>
+    <button data-view="watchtower">Watchtower view</button>
+  </div>
+</header>
+<main>
+  <section id="hero"></section>
+  <section class="grid">
+    <div class="card" id="alerts"><h2>Verified alerts</h2><div class="body"></div></div>
+    <div class="card" id="batches"><h2>Settlement batches</h2><div class="body"></div></div>
+  </section>
+  <section class="grid">
+    <div class="card" id="pharmacies"><h2>Pharmacies and deposits</h2><div class="body"></div></div>
+    <div class="card" id="proofs"><h2>Proofs</h2><div class="body"></div></div>
+  </section>
+  <section class="card wide" id="inbox"><h2>Rollup inbox <span class="hint" id="inboxHint"></span></h2><div class="body"></div></section>
+</main>
+<footer>Synthetic data only. Reports are ML-KEM-1024 envelopes, signed ML-DSA-44; alerts and anchors are signed ML-DSA-87.</footer>
+<script src="app.js" type="module"></script>
+</body>
+</html>

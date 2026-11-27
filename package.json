@@ -1,0 +1,19 @@
+{
+  "name": "pharmawatch",
+  "version": "0.1.0",
+  "description": "PharmaWatch: a post-quantum private sidechain on QoreChain where pharmacies post encrypted adverse-reaction reports and a watchtower publishes verifiable bad-lot alerts.",
+  "scripts": {
+    "demo": "node scripts/demo.js",
+    "dashboard": "node scripts/serve.js",
+    "test": "node --test test/*.test.js",
+    "testnet": "node src/testnet.js"
+  },
+  "license": "Apache-2.0",
+  "type": "module",
+  "dependencies": {
+    "@noble/hashes": "^2.4.0",
+    "@noble/post-quantum": "0.7.1",
+    "@qorechain/rdk": "0.9.0"
+  },
+  "private": true
+}
