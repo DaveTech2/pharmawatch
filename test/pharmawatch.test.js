@@ -135,3 +135,37 @@ test("lean testnet profile still has enough pharmacies to trigger an alert", asy
   assert.ok(PROFILES.full.pharmacies > PROFILES.lean.pharmacies);
   assert.ok(MIN_STAKE_UQOR >= MIN_ROLLUP_DEPOSIT_UQOR);
 });
+
+test("testnet withdrawal path (offline): leave posts, batch commits them, claims verify against the batch root", async () => {
+  const { hexToBech32 } = await import("@qorechain/rdk");
+  const { buildLeavePost, buildClaims, checkClaims, claimMsg, packWithdrawals, unpackWithdrawals, isFinal } = await import("../src/withdrawals.js");
+  const chain = new LocalQoreChain(env);
+  const opKeys = watchtowerKeys(rand(32), rand(64));
+  chain.mint("qor1op", 2_000_000_000n); chain.registerPqcKey("qor1op", opKeys.dsaPublicKey); chain.createRollup("qor1op"); chain.bond("qor1op", 1_000_000_000n);
+  const addr = (b) => hexToBech32(Buffer.alloc(20, b).toString("hex"), "qor");
+  const ph = [1, 2, 3].map((b) => ({ keys: pharmacyKeys(rand(32)), l1: addr(b) }));
+  for (const p of ph) { chain.mint(p.l1, 5_000_000n); chain.deposit(p.l1, p.keys.accountId, 1_000_000n); }
+  // two of three pharmacies leave, exactly as `testnet.js leave` builds the post
+  for (const p of ph.slice(0, 2)) chain.post(p.l1, buildLeavePost(env, p.keys, { nonce: 0n, recipient: p.l1, amount: 1_000_000n }), "withdrawRequest");
+  const op = new Operator(env, "qor1op", opKeys);
+  const b = op.submit(chain);
+  assert.equal(b.withdrawals.length, 2);
+  // state.json round trip
+  const ws = unpackWithdrawals(JSON.parse(JSON.stringify(packWithdrawals(b.withdrawals))));
+  const claims = buildClaims(env, b.batchIndex, ws);
+  assert.equal(claims.length, 2);
+  checkClaims(env, ws, claims, Buffer.from(b.withdrawalsRoot).toString("hex"));
+  for (const c of claims) { assert.equal(c.input.denom, "uqor"); assert.ok(c.input.proof.length >= 1); assert.ok(claimMsg(c.input.recipient, c.input)); assert.deepEqual((await import("@qorechain/rdk")).withdrawalErrors({ submitter: c.input.recipient, ...c.input }), []); }
+  // wrong or incomplete list is caught before any fee is spent
+  assert.throws(() => checkClaims(env, ws.slice(0, 1), buildClaims(env, 0, ws.slice(0, 1)), Buffer.from(b.withdrawalsRoot).toString("hex")), /wrong or incomplete/);
+  // a changed amount fails its proof
+  const bad = claims.map((c) => ({ ...c, withdrawal: { ...c.withdrawal, amount: c.withdrawal.amount + 1n } }));
+  assert.throws(() => checkClaims(env, ws, bad), /does not verify/);
+  // paid once, only after finality (local model of the chain rule)
+  assert.throws(() => chain.executeWithdrawal(b.batchIndex, ws[0], claims[0].input.proof), /challenge window/);
+  chain.advance(20);
+  chain.executeWithdrawal(b.batchIndex, ws[0], claims[0].input.proof);
+  assert.throws(() => chain.executeWithdrawal(b.batchIndex, ws[0], claims[0].input.proof), /already paid/);
+  assert.equal(isFinal({ status: "BATCH_STATUS_FINALIZED" }), true);
+  assert.equal(isFinal({ status: "BATCH_STATUS_SUBMITTED" }), false);
+});

@@ -58,7 +58,7 @@ Needs Node.js 20 or newer.
 
 ```sh
 npm install
-npm test            # 11 tests
+npm test            # 12 tests
 npm run demo        # the full story on the local settlement model; writes web/data/state.json
 npm run dashboard   # http://localhost:5177  (Public view vs Watchtower view)
 node src/testnet.js status   # read-only check of the diana testnet, no account needed
@@ -68,7 +68,7 @@ node src/testnet.js status   # read-only check of the diana testnet, no account 
 
 `src/localchain.js` is an in-memory model of the QoreChain rules for a qledger-v1 rollup. It calls the RDK's own functions (inbox accumulator, range hash, `executeQledger`, `checkQledgerFraud`, withdrawal leaves) so that what it accepts or refuses matches the chain. It lets the demo and tests run with no funds.
 
-`src/testnet.js` runs the same flow on diana: `init`, `budget`, `fund`, `prepare` (createRollup with `qledger-v1` and `based` sequencing, or reuse ours; submitter bond; watchtower KEM key), `onboard`, `report`, `batch [cheat]`, `watch`, `receipt`, or `run` for all of it. Keys live in the gitignored `keys/` folder (0600) and are never printed. Every transaction is appended to `docs/testnet-log.json`, which regenerates [docs/TESTNET.md](docs/TESTNET.md) and the dashboard's live panel.
+`src/testnet.js` runs the same flow on diana: `init`, `budget`, `fund`, `prepare` (createRollup with `qledger-v1` and `based` sequencing, or reuse ours; submitter bond; watchtower KEM key), `onboard`, `report`, `batch [cheat]`, `watch`, `leave`, `withdraw`, `receipt`, or `run` for all of it. Keys live in the gitignored `keys/` folder (0600) and are never printed. Every transaction is appended to `docs/testnet-log.json`, which regenerates [docs/TESTNET.md](docs/TESTNET.md) and the dashboard's live panel.
 
 `PW_PROFILE` picks how much test QOR the run burns. The chain itself fixes the big items (10,000 QOR rollup stake, 1% burned at creation; 1,000 QOR submitter bond; 1 QOR minimum deposit), so the profile trims everything else:
 
@@ -100,7 +100,7 @@ Rollup id `pharmawatch-1`. The operator is waiting for a testnet grant; transact
 - **Watchtower**: registers its ML-KEM-1024 key on chain, replays every batch from the inbox (`fetchQledgerEntries`, `executeQledger`), challenges a wrong root with `buildQledgerFraudProof` + `challengeBatch`, decrypts reports addressed to it and runs the cluster rule (3 distinct staked pharmacies, same lot, 600 blocks).
 - **Anyone**: verifies an alert from public chain data only (`src/alert.js`): registration, signatures, stake at report time, commitments opening to the lot, distinctness, window and inclusion in a committed batch. Settlement receipts are rebuilt and checked with `buildSettlementReceipt` / `verifySettlementReceipt`.
 
-**Kits and network features used.** The QoreChain Rollup Development Kit `@qorechain/rdk` 0.9.0: `createRollup` (qledger-v1, based), `bondRollupSubmitter`, `depositToRollup`, `postRollupData`, `submitBatch` with ML-DSA-87 anchors, `challengeBatch` fraud proofs, qledger withdrawals with `qledgerWithdrawalProof` Merkle proofs (exercised on the local model; the testnet withdraw step comes after the first batch is final), `registerKemKey` + `sealEnvelope` / `openEnvelope`, settlement receipts, and hybrid post-quantum transaction signing (`pqcKeypairFromEnv`, `MsgRegisterPQCKeyV2`). Network features: QoreChain's PQC account keys, the on-chain KEM key registry, the rollup inbox accumulator, the 1 h challenge window and bond slashing, posted-data fees and retention. `@noble/post-quantum` supplies ML-DSA-44/87 for the app-level signatures.
+**Kits and network features used.** The QoreChain Rollup Development Kit `@qorechain/rdk` 0.9.0: `createRollup` (qledger-v1, based), `bondRollupSubmitter`, `depositToRollup`, `postRollupData`, `submitBatch` with ML-DSA-87 anchors, `challengeBatch` fraud proofs, qledger withdrawals with `qledgerWithdrawalProof` Merkle proofs (exercised on the local model; on testnet: `leave all`, then `batch`, then `withdraw <n>` once that batch is final; the claim, its Merkle proof and the root check are unit tested offline in `src/withdrawals.js`), `registerKemKey` + `sealEnvelope` / `openEnvelope`, settlement receipts, and hybrid post-quantum transaction signing (`pqcKeypairFromEnv`, `MsgRegisterPQCKeyV2`). Network features: QoreChain's PQC account keys, the on-chain KEM key registry, the rollup inbox accumulator, the 1 h challenge window and bond slashing, posted-data fees and retention. `@noble/post-quantum` supplies ML-DSA-44/87 for the app-level signatures.
 
 **What was hard.**
 
@@ -124,6 +124,7 @@ src/operator.js     batch builder, ML-DSA-87 anchor
 src/localchain.js   local model of the settlement rules, local receipts
 src/synthetic.js    seeded synthetic pharmacies and cases
 src/scenario.js     the end-to-end story
+src/withdrawals.js  leave posts, withdrawal claims and Merkle proof checks
 src/testnet.js      the same flow on qorechain-diana (keys in gitignored keys/)
 web/                dashboard
 test/               node:test suite

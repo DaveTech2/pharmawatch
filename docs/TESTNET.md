@@ -35,4 +35,7 @@ node src/testnet.js budget    # balances and what is missing
 node src/testnet.js fund      # operator -> watchtower + pharmacies
 node src/testnet.js run       # prepare, onboard, report, batch, watch
 node src/testnet.js receipt 0 # after the 1 h challenge window
+node src/testnet.js leave all # pharmacies ask to withdraw their deposits
+node src/testnet.js batch     # commits the withdrawals
+node src/testnet.js withdraw 1 # after that batch is final (1 h): Merkle-proof claims
 ```

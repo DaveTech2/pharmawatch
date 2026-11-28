@@ -10,6 +10,8 @@
 //   node src/testnet.js report <i> [json] post one encrypted report from pharmacy i (default: a bad-lot case)
 //   node src/testnet.js batch [cheat]     plan and submit the next batch (anchor signed ML-DSA-87 by the RDK)
 //   node src/testnet.js watch             watchtower: fraud check + challenge, report scan, post alerts
+//   node src/testnet.js leave <i|all>     pharmacy asks to withdraw its deposit (signed qledger withdraw)
+//   node src/testnet.js withdraw <n> [w]  after batch n is final: claim its withdrawals with Merkle proofs
 //   node src/testnet.js receipt <n>       build and verify the settlement receipt of batch n
 //   node src/testnet.js run               the whole profile in order (prepare, onboard, report, batch, watch)
 //   node src/testnet.js docs              rewrite docs/TESTNET.md and web/data/testnet.json from the log
@@ -26,6 +28,7 @@ import {
 } from "@qorechain/rdk";
 import { CHAIN_ID, ROLLUP_ID, MIN_STAKE_UQOR, PROFILE, PROFILE_NAME } from "./config.js";
 import { prng, badLotCase } from "./synthetic.js";
+import { buildLeavePost, buildClaims, checkClaims, packWithdrawals, unpackWithdrawals, isFinal } from "./withdrawals.js";
 import { rand, pharmacyKeys, watchtowerKeys } from "./crypto.js";
 import { encodeRegistration, encodeReport } from "./report.js";
 import { Watchtower } from "./watchtower.js";
@@ -172,7 +175,52 @@ const cmds = {
     const input = { ...plan.input };
     if (cheat === "cheat") { input.stateRoot = input.stateRoot.slice(); input.stateRoot[31] ^= 1; }
     ok(await tx.submitBatch(input, { fee: "auto", ...(cheat === "cheat" ? { anchor: "off" } : {}) }), `batch ${input.batchIndex}${cheat === "cheat" ? " (WRONG root on purpose)" : ""}`, tx.address);
+    if (cheat !== "cheat" && plan.result.withdrawals.length) { state.withdrawals ??= {}; state.withdrawals[String(input.batchIndex)] = packWithdrawals(plan.result.withdrawals); save(); }
     if (cheat !== "cheat") { state.ledger = plan.ledger.accounts().map((a) => ({ id: bytesToHex(a.id), balance: String(a.balance), nonce: String(a.nonce) })); save(); }
+  },
+  // A pharmacy leaves: it posts a signed qledger withdraw of its deposit to its own QoreChain address.
+  // The operator's next `batch` commits it; `withdraw <batch>` pays it once that batch is final.
+  async leave(i) {
+    if (i === "all") { for (const k of state.onboarded ?? []) await cmds.leave(String(k)); return; }
+    state.left ??= [];
+    if (state.left.includes(Number(i))) { console.log(`pharmacy ${i} already asked to leave`); return; }
+    if (!(state.onboarded ?? []).includes(Number(i))) throw new Error(`pharmacy ${i} has no deposit yet (run onboard)`);
+    const p = load("pharmacies.json")[Number(i)];
+    const tx = await connectPharmacy(p);
+    // The pharmacy's rollup account has sent no ledger tx before: its qledger nonce is 0.
+    const post = buildLeavePost(env, phKeys(Number(i)), { nonce: 0n, recipient: tx.address, amount: MIN_STAKE_UQOR });
+    ok(await tx.postRollupData({ rollupId: ROLLUP_ID, data: post }, { fee: "auto" }), `withdraw request ${qor(MIN_STAKE_UQOR)} (${p.label})`, tx.address);
+    state.left.push(Number(i)); save();
+  },
+  // Claim withdrawals of a final batch with Merkle proofs (MsgExecuteWithdrawal). Paid once; a repeat is refused.
+  async withdraw(n, which = "all") {
+    if (n === undefined) throw new Error("usage: withdraw <batchIndex> [withdrawalIndex|all]");
+    const listed = state.withdrawals?.[String(n)];
+    if (!listed) throw new Error(`no withdrawals recorded for batch ${n}: run  leave all  then  batch  first`);
+    const batch = await rest.getBatch(ROLLUP_ID, Number(n));
+    if (!isFinal(batch)) throw new Error(`batch ${n} is ${batch.status}: withdrawals are paid only after the challenge window (1 h)`);
+    const ws = unpackWithdrawals(listed);
+    const claims = buildClaims(env, Number(n), ws);
+    checkClaims(env, ws, claims, batch.withdrawalsRoot); // offline sanity check before we spend a fee
+    const phs = log.accounts.pharmacies;
+    for (const c of claims) {
+      if (which !== "all" && String(c.withdrawal.index) !== String(which)) continue;
+      const k = `${n}:${c.withdrawal.index}`;
+      state.claimed ??= [];
+      if (state.claimed.includes(k)) { console.log(`withdrawal ${k} already claimed`); continue; }
+      const idx = phs.findIndex((p) => p.address === c.withdrawal.recipient);
+      if (idx < 0) throw new Error(`withdrawal ${c.withdrawal.index} pays ${c.withdrawal.recipient}, which is not one of our pharmacies`);
+      const tx = await connectPharmacy(load("pharmacies.json")[idx]);
+      const before = BigInt(await rest.getBalance(c.withdrawal.recipient, "uqor"));
+      ok(await tx.executeWithdrawal(c.input, { fee: "auto" }), `withdrawal #${c.withdrawal.index}: ${qor(c.withdrawal.amount)} to ${phs[idx].label} (${c.input.proof.length}-hash Merkle proof)`, tx.address);
+      const after = BigInt(await rest.getBalance(c.withdrawal.recipient, "uqor"));
+      console.log(`    ${phs[idx].label}: ${qor(before)} -> ${qor(after)} (fee paid from the same account)`);
+      state.claimed.push(k); save();
+      const again = await tx.executeWithdrawal(c.input, { fee: "auto" }).then((r) => r, (e) => ({ code: 1, rawLog: e.message }));
+      const refused = again.code !== 0;
+      console.log(`    same claim again: ${refused ? "REFUSED by the chain" : "PAID TWICE (should never happen)"}`);
+      log.doublePay ??= {}; log.doublePay[k] = refused ? "refused" : "paid twice"; saveLog();
+    }
   },
   async watch() {
     const tx = await connect("watchtower.json");
@@ -211,6 +259,7 @@ const cmds = {
     if (PROFILE.fraudDemo) { await cmds.batch("cheat"); }
     await cmds.watch();
     console.log("after the challenge window (1 h) closes:  node src/testnet.js receipt 0");
+    console.log("to finish the story:  leave all  ->  batch  ->  (1 h)  ->  withdraw 1");
   },
   async docs() { writeDocs(); console.log("wrote docs/TESTNET.md and web/data/testnet.json"); },
 };
@@ -241,7 +290,7 @@ function writeDocs() {
     "## Funding", "",
     "The chain's own parameters set the floor (read live with `node src/testnet.js status`): 10,000 QOR rollup stake (1% burned at creation), 1,000 QOR submitter bond, 1 QOR minimum rollup deposit per pharmacy. The default `lean` profile (3 pharmacies, no deliberate fraud batch) needs about **11,014 QOR on the operator**, which `fund` passes on to the watchtower and pharmacies. The `full` profile (6 pharmacies, live fraud proof that slashes half the bond) needs about 11,021 QOR plus 500 QOR to re-bond after the slash.", "",
     "The public faucet (dashboard.qorechain.io/faucet) needs a sign-in and gives 100 QOR a day, so the run needs a testnet grant from the fest team.", "",
-    "## Run it", "", "```sh", "node src/testnet.js init      # once", "node src/testnet.js budget    # balances and what is missing", "node src/testnet.js fund      # operator -> watchtower + pharmacies", "node src/testnet.js run       # prepare, onboard, report, batch, watch", "node src/testnet.js receipt 0 # after the 1 h challenge window", "```", "",
+    "## Run it", "", "```sh", "node src/testnet.js init      # once", "node src/testnet.js budget    # balances and what is missing", "node src/testnet.js fund      # operator -> watchtower + pharmacies", "node src/testnet.js run       # prepare, onboard, report, batch, watch", "node src/testnet.js receipt 0 # after the 1 h challenge window", "node src/testnet.js leave all # pharmacies ask to withdraw their deposits", "node src/testnet.js batch     # commits the withdrawals", "node src/testnet.js withdraw 1 # after that batch is final (1 h): Merkle-proof claims", "```", "",
   ];
   if (log.receipts) lines.push("## Settlement receipts", "", ...Object.entries(log.receipts).map(([n, r]) => `- batch ${n}: ${r.valid ? "VALID" : "NOT VALID"} (${r.at})`), "");
   writeFileSync(path.join(ROOT, "docs", "TESTNET.md"), lines.join("\n"));
@@ -249,6 +298,6 @@ function writeDocs() {
 }
 
 const [cmd, ...args] = process.argv.slice(2);
-if (!cmds[cmd]) { console.log(readFileSync(new URL(import.meta.url)).toString().split("\n").slice(3, 21).map((l) => l.replace(/^\/\/ ?/, "")).join("\n")); process.exit(cmd ? 1 : 0); }
+if (!cmds[cmd]) { console.log(readFileSync(new URL(import.meta.url)).toString().split("\n").slice(3, 22).map((l) => l.replace(/^\/\/ ?/, "")).join("\n")); process.exit(cmd ? 1 : 0); }
 if (!["status", "init", "receipt", "docs"].includes(cmd) && !existsSync(file("operator.json"))) { console.error("no testnet accounts yet: run  node src/testnet.js init  and fund them"); process.exit(1); }
 cmds[cmd](...args).catch((e) => { console.error(`error: ${e.message}`); process.exit(1); });
