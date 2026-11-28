@@ -7,8 +7,8 @@ export function prng(seed = 42) {
 const pick = (r, xs) => xs[Math.floor(r() * xs.length)];
 
 export const PHARMACIES = [
-  "Ikeja Care Pharmacy, Lagos", "Wuse Health Pharmacy, Abuja", "Ring Road Chemists, Ibadan", "GRA Medplus, Port Harcourt",
-  "Sabon Gari Pharmacy, Kano", "Ogui Road Pharmacy, Enugu", "Tanke Chemists, Ilorin", "Adum Pharmacy, Kumasi",
+  "Camden Cross Pharmacy, London", "Jardins Pharmacy, São Paulo", "Bandra Care Chemists, Mumbai", "Queen West Pharmacy, Toronto",
+  "Kreuzberg Apotheke, Berlin", "Westlands Pharmacy, Nairobi", "Shibuya Health Pharmacy, Tokyo", "Roma Norte Farmacia, Mexico City",
 ];
 export const DRUGS = {
   "Amoxicillin 500 mg": ["AMX-2610-A", "AMX-2611-B", "AMX-2611-C"],
