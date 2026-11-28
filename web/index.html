@@ -2,39 +2,125 @@
 <html lang="en">
 <head>
 <meta charset="utf-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>PharmaWatch · post-quantum drug safety sidechain</title>
-<meta name="description" content="Pharmacies report adverse drug reactions in ML-KEM-1024 envelopes; a watchtower publishes ML-DSA-87 signed bad-lot alerts anyone can verify. Built on QoreChain." />
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22%3E%3Ctext y=%22.9em%22 font-size=%2290%22 fill=%22%2335d49a%22%3E%E2%9C%9A%3C/text%3E%3C/svg%3E" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>PharmaWatch · catch bad drug batches early, privately</title>
+<meta name="description" content="Pharmacies report bad reactions to medicines privately. When several flag the same batch, a public alert fires that anyone can verify. Built on QoreChain with quantum-safe security." />
+<meta name="theme-color" content="#050505" />
 <meta property="og:title" content="PharmaWatch: catch bad drug batches early, privately" />
-<meta property="og:description" content="Encrypted pharmacy reports on a QoreChain rollup, with post-quantum signed bad-lot alerts anyone can verify." />
+<meta property="og:description" content="Encrypted pharmacy reports on a QoreChain rollup, with quantum-safe alerts anyone can verify." />
 <meta property="og:image" content="https://raw.githubusercontent.com/DaveTech2/pharmawatch/master/docs/featured.png" />
 <meta name="twitter:card" content="summary_large_image" />
-<link rel="stylesheet" href="style.css" />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23050505'/%3E%3Cpath d='M16 7 26 24H6Z' fill='none' stroke='white' stroke-width='2.4' stroke-linejoin='round'/%3E%3C/svg%3E" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@300..700&family=Geist+Mono:wght@400;500&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="site.css" />
 </head>
 <body>
-<header>
-  <div class="brand"><span class="logo">✚</span> PharmaWatch <small>on QoreChain diana</small></div>
-  <div class="view">
-    <button data-view="public" class="on">Public view</button>
-    <button data-view="watchtower">Watchtower view</button>
+<nav class="nav" id="nav">
+  <a class="mark" href="#top" aria-label="PharmaWatch home"><svg viewBox="0 0 24 24" width="18" height="18"><path d="M12 3.5 21.5 20h-19Z" fill="currentColor"/></svg></a>
+  <span class="slash">/</span>
+  <a class="word" href="#top">pharmawatch</a>
+  <div class="links"><a href="#how">How it works</a><a href="#live">Testnet</a><a href="demo/">Demo</a></div>
+  <div class="right">
+    <a class="pill ghost" href="demo/">Open demo <kbd>D</kbd></a>
+    <a class="pill icon" href="https://github.com/DaveTech2/pharmawatch" aria-label="GitHub repository"><svg viewBox="0 0 24 24" width="16" height="16"><path fill="currentColor" d="M12 .5a11.5 11.5 0 0 0-3.64 22.41c.58.1.79-.25.79-.56v-2c-3.2.7-3.88-1.37-3.88-1.37-.53-1.33-1.28-1.69-1.28-1.69-1.05-.71.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.68 0-1.26.45-2.28 1.19-3.09-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.77 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.83 1.19 3.09 0 4.41-2.69 5.38-5.25 5.67.41.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.5 11.5 0 0 0 12 .5Z"/></svg></a>
   </div>
+</nav>
+
+<header class="hero" id="top">
+  <canvas id="prism" aria-hidden="true"></canvas>
+  <div class="hero-copy">
+    <h1 class="serif">PharmaWatch</h1>
+    <p class="lede">Catch bad drug batches<br />early, privately.</p>
+    <div class="tabs" role="tablist" aria-label="Who uses PharmaWatch">
+      <button role="tab" aria-selected="true" data-tab="0">Pharmacy</button><span>·</span>
+      <button role="tab" aria-selected="false" data-tab="1">Watchtower</button><span>·</span>
+      <button role="tab" aria-selected="false" data-tab="2">Public</button><span>·</span>
+      <button role="tab" aria-selected="false" data-tab="3">Run it</button>
+    </div>
+    <div class="tabline"><i id="tabbar"></i></div>
+    <p class="tabtext" id="tabtext">Report a bad reaction in a sealed envelope. Only the watchtower can open it.</p>
+  </div>
+  <div class="hint-move">move to bend the light</div>
 </header>
-<main>
-  <div class="banner" id="banner"></div>
-  <section id="hero"></section>
-  <section class="grid">
-    <div class="card" id="alerts"><h2>Verified alerts</h2><div class="body"></div></div>
-    <div class="card" id="batches"><h2>Settlement batches</h2><div class="body"></div></div>
-  </section>
-  <section class="grid">
-    <div class="card" id="pharmacies"><h2>Pharmacies and deposits</h2><div class="body"></div></div>
-    <div class="card" id="proofs"><h2>Proofs</h2><div class="body"></div></div>
-  </section>
-  <section class="card wide" id="live"><h2>Live on QoreChain diana <span class="hint" id="liveHint"></span></h2><div class="body"></div></section>
-  <section class="card wide" id="inbox"><h2>Rollup inbox <span class="hint" id="inboxHint"></span></h2><div class="body"></div></section>
-</main>
-<footer><a href="https://github.com/DaveTech2/pharmawatch">github.com/DaveTech2/pharmawatch</a> · Synthetic data only. Reports are ML-KEM-1024 envelopes, signed ML-DSA-44; alerts and anchors are signed ML-DSA-87.</footer>
-<script src="app.js" type="module"></script>
+
+<section class="intro light" id="intro">
+  <div class="gobo" aria-hidden="true"></div>
+  <div class="wrap">
+    <p class="eyebrow">The problem</p>
+    <h2 class="serif big reveal">The first signs of a bad batch show up at the pharmacy counter. <em>Then they stay there.</em></h2>
+    <div class="three reveal">
+      <div><span class="n">01</span><h3>Report privately</h3><p>A pharmacy logs a bad reaction to a medicine. The details are sealed before they leave the building, so no patient data is ever public.</p></div>
+      <div><span class="n">02</span><h3>Several flag the same batch</h3><p>When three different pharmacies report trouble with the same batch inside an hour, an alert fires on its own. One noisy pharmacy cannot trigger it.</p></div>
+      <div><span class="n">03</span><h3>Anyone can check it</h3><p>The alert is public and signed. Regulators, clinics and you can verify it from chain data alone. Built on QoreChain with quantum-safe security.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="docs light" id="how">
+  <div class="docs-grid">
+    <aside class="side" aria-label="Steps">
+      <p class="side-h">How it works</p>
+      <ul id="steps"></ul>
+    </aside>
+    <article class="stage">
+      <div class="stage-head">
+        <div><h2 id="st-title">Register</h2><p id="st-desc"></p></div>
+        <div class="stage-actions">
+          <a class="pill" href="demo/">Open demo</a>
+          <button class="pill dark" id="copy"><svg viewBox="0 0 24 24" width="13" height="13"><rect x="8" y="8" width="12" height="12" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2" fill="none" stroke="currentColor" stroke-width="2"/></svg><span>Copy code</span></button>
+        </div>
+      </div>
+      <div class="screen">
+        <span class="badge" id="st-badge">ML-DSA-44</span>
+        <canvas id="scene" aria-hidden="true"></canvas>
+        <span class="caption" id="st-cap">move to inspect</span>
+      </div>
+      <div class="code">
+        <div class="files" id="st-file"></div>
+        <pre><code id="st-code"></code></pre>
+      </div>
+    </article>
+  </div>
+</section>
+
+<section class="live dark" id="live">
+  <div class="wrap">
+    <div class="live-head">
+      <div><p class="eyebrow">Live on QoreChain diana</p><h2 class="serif big reveal">Real accounts, on a real chain.</h2></div>
+      <span class="status" id="live-status"><i></i>loading</span>
+    </div>
+    <div class="table reveal" id="live-table"></div>
+    <p class="note" id="live-note"></p>
+  </div>
+</section>
+
+<section class="cta light">
+  <div class="gobo" aria-hidden="true"></div>
+  <div class="wrap cta-in">
+    <h2 class="serif huge reveal">See it work.</h2>
+    <p class="lede dark-ink">The full story in one replay: seven pharmacies, nineteen sealed reports, one fraud batch caught, one verified alert.</p>
+    <div class="cta-row">
+      <a class="pill dark lg" href="demo/">Open the live demo</a>
+      <a class="pill lg" href="https://github.com/DaveTech2/pharmawatch">Read the code</a>
+    </div>
+    <div class="cmd"><span class="mono">$</span><code>git clone https://github.com/DaveTech2/pharmawatch &amp;&amp; cd pharmawatch &amp;&amp; npm i &amp;&amp; npm run demo</code></div>
+  </div>
+</section>
+
+<footer class="foot dark">
+  <div class="wrap foot-in">
+    <span class="serif foot-word">PharmaWatch</span>
+    <div class="foot-links">
+      <a href="https://github.com/DaveTech2/pharmawatch">GitHub</a>
+      <a href="https://github.com/DaveTech2/pharmawatch/blob/master/docs/TESTNET.md">Testnet record</a>
+      <a href="https://github.com/DaveTech2/pharmawatch/blob/master/docs/THREAT_MODEL.md">Threat model</a>
+      <a href="https://dashboard.qorechain.io/explorer">QoreChain explorer</a>
+    </div>
+    <p class="fine">Built for Build Before Q-Day, the QoreChain developer fest. Protocol Builders. Apache-2.0.</p>
+  </div>
+</footer>
+<script type="module" src="site.js"></script>
 </body>
 </html>

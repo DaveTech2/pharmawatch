@@ -1,5 +1,5 @@
-const s = await (await fetch("data/state.json")).json();
-const live = await fetch("data/testnet.json").then((r) => (r.ok ? r.json() : null)).catch(() => null);
+const s = await (await fetch("../data/state.json")).json();
+const live = await fetch("../data/testnet.json").then((r) => (r.ok ? r.json() : null)).catch(() => null);
 let view = "public";
 const $ = (sel) => document.querySelector(sel);
 const qor = (u) => `${(Number(u) / 1e6).toLocaleString()} QOR`;
@@ -35,7 +35,7 @@ function render() {
     <div class="hint">Before finality: ${w.earlyTry}. Paid twice: ${w.doublePay}.</div>
     <div style="margin-top:12px"><b>Watchtower ignored</b>: ${s.watchtower.dropped.length} reports (${[...new Set(s.watchtower.dropped.map((d) => d.why))].join(", ")}).</div>`;
 
-  $("#banner").innerHTML = `<b>Read-only demo.</b> The panels below replay the full PharmaWatch story (generated ${new Date(s.generatedAt).toISOString().slice(0, 10)}) on the local settlement model, which runs the RDK's own qledger-v1 rules. Synthetic data, no keys in this page.`;
+  $("#banner").innerHTML = `<b>Replay.</b> The full PharmaWatch story, run on the local settlement model with the RDK's own qledger-v1 rules (${new Date(s.generatedAt).toISOString().slice(0, 10)}). Switch to the watchtower view to see what decryption reveals.`;
   const L = live;
   if (L) {
     const acc = (a) => a ? `<a class="mono" href="${L.explorer}/address/${a}" target="_blank" rel="noopener">${a}</a>` : "-";

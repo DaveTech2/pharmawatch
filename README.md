@@ -60,7 +60,7 @@ Needs Node.js 20 or newer.
 npm install
 npm test            # 12 tests
 npm run demo        # the full story on the local settlement model; writes web/data/state.json
-npm run dashboard   # http://localhost:5177  (Public view vs Watchtower view)
+npm run dashboard   # http://localhost:5177 (site) and /demo/ (dashboard: Public view vs Watchtower view)
 node src/testnet.js status   # read-only check of the diana testnet, no account needed
 ```
 
@@ -110,7 +110,7 @@ Rollup id `pharmawatch-1`. The operator is waiting for a testnet grant; transact
 - *Testing a chain we could not afford to run all day.* The live flow needs over 11,000 test QOR, so `src/localchain.js` models the settlement rules by calling the RDK's own functions; the same code paths then run on diana through `src/testnet.js`.
 - *Cost.* The run profiles, single-account funding and rollup reuse bring the live run down to the chain's fixed stake and bond plus about 14 QOR.
 
-**Live demo.** The dashboard (`web/`) is static: it reads `web/data/state.json` from `npm run demo` and `web/data/testnet.json` from the testnet log. It is deployed read-only at https://pharmawatch-pink.vercel.app.
+**Live site.** `web/` is a static site with no build step and no dependencies. The landing page has a hand-written Canvas 2D hero (a glass prism that refracts a beam per wavelength with Snell's law and follows the pointer), a step-by-step walkthrough with one animated scene per protocol step and the real code behind it, and the live testnet panel from `web/data/testnet.json`. The dashboard lives at `/demo/` and replays `web/data/state.json` from `npm run demo`. Deployed at https://pharmawatch-pink.vercel.app.
 
 ## Layout
 
@@ -126,7 +126,7 @@ src/synthetic.js    seeded synthetic pharmacies and cases
 src/scenario.js     the end-to-end story
 src/withdrawals.js  leave posts, withdrawal claims and Merkle proof checks
 src/testnet.js      the same flow on qorechain-diana (keys in gitignored keys/)
-web/                dashboard
+web/                site (index.html, prism.js, scenes.js) and dashboard (demo/)
 test/               node:test suite
 docs/               threat model, requirement mapping, TESTNET.md, featured.png
 ```
