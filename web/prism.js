@@ -114,13 +114,13 @@ export function mountPrism(canvas) {
     line(origin, entry, 9, "rgba(255,255,255,0.06)");
     line(origin, entry, 3, "rgba(255,255,255,0.35)");
     line(origin, entry, 1.2, "rgba(255,255,255,0.95)");
-    // faint surface reflection
+    // faint surface reflection: a short glint, not a line to the top of the frame
     if (traces[0].entry) {
       const rd = reflect(d, traces[0].entry.n);
-      const far = add(entry, mul(rd, 900));
+      const far = add(entry, mul(rd, Math.min(88, Math.hypot(W, H) * 0.05)));
       const g = ctx.createLinearGradient(entry[0], entry[1], far[0], far[1]);
-      g.addColorStop(0, "rgba(255,255,255,0.22)"); g.addColorStop(1, "rgba(255,255,255,0)");
-      line(entry, far, 1, g);
+      g.addColorStop(0, "rgba(255,255,255,0.2)"); g.addColorStop(0.55, "rgba(255,255,255,0.05)"); g.addColorStop(1, "rgba(255,255,255,0)");
+      line(entry, far, 1.2, g);
     }
     // inside the glass
     for (const tr of traces) for (let i = 1; i < tr.pts.length - 1; i++) line(tr.pts[i], tr.pts[i + 1], 2.2, "rgba(255,255,255,0.07)");

@@ -70,10 +70,11 @@ function report(c, w, h, t, m) {
 // 4 and 5. Batches on the chain; in "watch" one root is wrong and gets caught.
 function chain(c, w, h, t, m, fraud) {
   const bw = Math.max(118, Math.min(160, w / 5.5)), bh = 84, gap = bw * 0.3, y = h * 0.5 - bh / 2, speed = 26;
+  const fadeW = Math.max(48, Math.min(80, w * 0.12));
   const off = (t * speed) % (bw + gap);
-  seg(c, 0, h * 0.5, w, h * 0.5, 1, "rgba(255,255,255,.12)");
-  for (let k = -1; k < w / (bw + gap) + 1; k++) {
-    const x = k * (bw + gap) - off + 20, idx = Math.floor(t * speed / (bw + gap)) + k;
+  seg(c, fadeW, h * 0.5, w - fadeW, h * 0.5, 1, "rgba(255,255,255,.12)");
+  for (let k = -1; k < w / (bw + gap) + 2; k++) {
+    const x = k * (bw + gap) - off + fadeW, idx = Math.floor(t * speed / (bw + gap)) + k;
     const bad = fraud && idx % 4 === 1;
     const scan = fraud ? (t * 0.25 % 1) * w : -999;
     const caught = bad && x + bw < scan;
@@ -88,8 +89,17 @@ function chain(c, w, h, t, m, fraud) {
     const sx = (t * 0.25 % 1) * w; const g = c.createLinearGradient(sx - 80, 0, sx, 0);
     g.addColorStop(0, "rgba(255,255,255,0)"); g.addColorStop(1, "rgba(255,255,255,.14)"); c.fillStyle = g; c.fillRect(sx - 80, h * 0.2, 80, h * 0.6);
     seg(c, sx, h * 0.18, sx, h * 0.82, 1, "rgba(255,255,255,.7)");
-    c.font = mono(11); c.fillStyle = "rgba(255,255,255,.55)"; c.fillText("watchtower replays every batch from the inbox", 20, h - 22);
-  } else { c.font = mono(11); c.fillStyle = "rgba(255,255,255,.55)"; c.fillText(w > 600 ? "based sequencing: the inbox order is fixed on QoreChain, the operator only summarises" : "based sequencing: inbox order fixed on QoreChain", 20, h - 22); }
+  }
+  // fade the sides so a block leaving or entering never sits hard-clipped at the edge
+  c.globalCompositeOperation = "source-over";
+  let fg = c.createLinearGradient(0, 0, fadeW, 0);
+  fg.addColorStop(0, "#020202"); fg.addColorStop(0.4, "#020202"); fg.addColorStop(1, "rgba(2,2,2,0)");
+  c.fillStyle = fg; c.fillRect(0, 0, fadeW, h);
+  fg = c.createLinearGradient(w - fadeW, 0, w, 0);
+  fg.addColorStop(0, "rgba(2,2,2,0)"); fg.addColorStop(0.6, "#020202"); fg.addColorStop(1, "#020202");
+  c.fillStyle = fg; c.fillRect(w - fadeW, 0, fadeW, h);
+  c.font = mono(11); c.fillStyle = "rgba(255,255,255,.55)";
+  c.fillText(fraud ? "watchtower replays every batch from the inbox" : (w > 600 ? "based sequencing: the inbox order is fixed on QoreChain, the operator only summarises" : "based sequencing: inbox order fixed on QoreChain"), 20, h - 22);
 }
 
 // 6. Detect: pharmacies around a ring, reports converge on lots; one lot crosses the threshold.
