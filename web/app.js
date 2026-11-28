@@ -1,4 +1,5 @@
 const s = await (await fetch("data/state.json")).json();
+const live = await fetch("data/testnet.json").then((r) => (r.ok ? r.json() : null)).catch(() => null);
 let view = "public";
 const $ = (sel) => document.querySelector(sel);
 const qor = (u) => `${(Number(u) / 1e6).toLocaleString()} QOR`;
@@ -34,6 +35,17 @@ function render() {
     <div class="hint">Before finality: ${w.earlyTry}. Paid twice: ${w.doublePay}.</div>
     <div style="margin-top:12px"><b>Watchtower ignored</b>: ${s.watchtower.dropped.length} reports (${[...new Set(s.watchtower.dropped.map((d) => d.why))].join(", ")}).</div>`;
 
+  $("#banner").innerHTML = `<b>Read-only demo.</b> The panels below replay the full PharmaWatch story (generated ${new Date(s.generatedAt).toISOString().slice(0, 10)}) on the local settlement model, which runs the RDK's own qledger-v1 rules. Synthetic data, no keys in this page.`;
+  const L = live;
+  if (L) {
+    const acc = (a) => a ? `<a class="mono" href="${L.explorer}/address/${a}" target="_blank" rel="noopener">${a}</a>` : "-";
+    $("#liveHint").textContent = L.txs.length ? `${L.txs.length} transactions recorded` : "accounts ready, waiting for the testnet grant";
+    $("#live .body").innerHTML = `<table><tr><th>role</th><th>address</th></tr>
+      <tr><td>operator</td><td>${acc(L.accounts.operator)}</td></tr><tr><td>watchtower</td><td>${acc(L.accounts.watchtower)}</td></tr>
+      ${L.accounts.pharmacies.slice(0, 3).map((p, i) => `<tr><td>pharmacy ${i}</td><td>${acc(p.address)}</td></tr>`).join("")}</table>
+      ${L.txs.length ? `<table style="margin-top:10px"><tr><th>step</th><th>block</th><th>tx</th></tr>${L.txs.map((t) => `<tr><td>${t.what}</td><td>${t.height}</td><td><a class="mono" href="${L.explorer}/tx/${t.hash}" target="_blank" rel="noopener">${t.hash.slice(0, 16)}…</a></td></tr>`).join("")}</table>`
+        : `<div class="hint" style="margin-top:10px">Rollup <span class="mono">${L.rollupId}</span> is created once the operator holds the chain's 10,000 QOR rollup stake and 1,000 QOR submitter bond.</div>`}`;
+  } else $("#live").remove();
   $("#inboxHint").textContent = view === "public" ? "what anyone reading QoreChain sees" : "what the watchtower sees after ML-KEM decryption";
   const byseq = new Map(s.watchtower.reports.map((r) => [r.seq, r]));
   $("#inbox .body").innerHTML = `<div class="scroll"><table><tr><th>seq</th><th>block</th><th>type</th><th>poster</th><th>${view === "public" ? "public content" : "decrypted content"}</th></tr>${s.public.map((e) => {

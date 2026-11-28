@@ -126,3 +126,12 @@ test("an honest batch cannot be challenged", () => {
   assert.equal(chain.batches[0].status, "submitted");
 });
 
+
+test("lean testnet profile still has enough pharmacies to trigger an alert", async () => {
+  const { PROFILES, THRESHOLD, MIN_STAKE_UQOR } = await import("../src/config.js");
+  const { MIN_ROLLUP_DEPOSIT_UQOR } = await import("@qorechain/rdk");
+  assert.ok(PROFILES.lean.pharmacies >= THRESHOLD);
+  assert.equal(PROFILES.lean.fraudDemo, false);
+  assert.ok(PROFILES.full.pharmacies > PROFILES.lean.pharmacies);
+  assert.ok(MIN_STAKE_UQOR >= MIN_ROLLUP_DEPOSIT_UQOR);
+});

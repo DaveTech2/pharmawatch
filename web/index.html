@@ -4,6 +4,12 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>PharmaWatch · post-quantum drug safety sidechain</title>
+<meta name="description" content="Pharmacies report adverse drug reactions in ML-KEM-1024 envelopes; a watchtower publishes ML-DSA-87 signed bad-lot alerts anyone can verify. Built on QoreChain." />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22%3E%3Ctext y=%22.9em%22 font-size=%2290%22 fill=%22%2335d49a%22%3E%E2%9C%9A%3C/text%3E%3C/svg%3E" />
+<meta property="og:title" content="PharmaWatch: catch bad drug batches early, privately" />
+<meta property="og:description" content="Encrypted pharmacy reports on a QoreChain rollup, with post-quantum signed bad-lot alerts anyone can verify." />
+<meta property="og:image" content="https://raw.githubusercontent.com/DaveTech2/pharmawatch/master/docs/featured.png" />
+<meta name="twitter:card" content="summary_large_image" />
 <link rel="stylesheet" href="style.css" />
 </head>
 <body>
@@ -15,6 +21,7 @@
   </div>
 </header>
 <main>
+  <div class="banner" id="banner"></div>
   <section id="hero"></section>
   <section class="grid">
     <div class="card" id="alerts"><h2>Verified alerts</h2><div class="body"></div></div>
@@ -24,9 +31,10 @@
     <div class="card" id="pharmacies"><h2>Pharmacies and deposits</h2><div class="body"></div></div>
     <div class="card" id="proofs"><h2>Proofs</h2><div class="body"></div></div>
   </section>
+  <section class="card wide" id="live"><h2>Live on QoreChain diana <span class="hint" id="liveHint"></span></h2><div class="body"></div></section>
   <section class="card wide" id="inbox"><h2>Rollup inbox <span class="hint" id="inboxHint"></span></h2><div class="body"></div></section>
 </main>
-<footer>Synthetic data only. Reports are ML-KEM-1024 envelopes, signed ML-DSA-44; alerts and anchors are signed ML-DSA-87.</footer>
+<footer><a href="https://github.com/DaveTech2/pharmawatch">github.com/DaveTech2/pharmawatch</a> · Synthetic data only. Reports are ML-KEM-1024 envelopes, signed ML-DSA-44; alerts and anchors are signed ML-DSA-87.</footer>
 <script src="app.js" type="module"></script>
 </body>
 </html>

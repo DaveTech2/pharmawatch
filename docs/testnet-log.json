@@ -1,0 +1,41 @@
+{
+  "network": "qorechain-diana",
+  "rollupId": "pharmawatch-1",
+  "accounts": {
+    "operator": "qor1qkv27hyc2ngm4g5cygt7qszdcfe6u8wgs660m6",
+    "watchtower": "qor1gtpmxkaq9hx2ftsd2tcg5cd4rmdhts336hvda5",
+    "pharmacies": [
+      {
+        "label": "Demo Pharmacy 1",
+        "address": "qor1hycy39mvfp0mk77wyygukjdl6w5e59az7w9v6w",
+        "rollupAccount": "2147514c0a11e057de9f8aeb169d13b98229a03b8ee6b0ab876957d39df944d0"
+      },
+      {
+        "label": "Demo Pharmacy 2",
+        "address": "qor17s9vf6cdexp4lymtqr4328uj4v82tm6q558980",
+        "rollupAccount": "999024ee2fd60c832d53abbc1d413553f920ed26f9ed78b111485854e676391b"
+      },
+      {
+        "label": "Demo Pharmacy 3",
+        "address": "qor17rvl20wp0fjp04n3szftl536ffh2jyz787ndn8",
+        "rollupAccount": "3b18b5fa60f44fe7906de91f509225ddc1bc6b28b5f4cfe63c0ebb9f877bfe4b"
+      },
+      {
+        "label": "Demo Pharmacy 4",
+        "address": "qor1em8hvhcenazjyr6zev5zr56ppt6cw7hfs3y4ps",
+        "rollupAccount": "9a80caa1a076799c554969027df3b0d1bd0968f0e735d07749f3648a45ac3128"
+      },
+      {
+        "label": "Demo Pharmacy 5",
+        "address": "qor1t4lh0m66qalmjgpgj75aez3hu6cfswfl0jqusa",
+        "rollupAccount": "8f1e206873460005f1e9aa0c168d929a90903d85bb80b0a97130ea0938f96daa"
+      },
+      {
+        "label": "Demo Pharmacy 6",
+        "address": "qor10ah4gllc46au7gx967k6xmcpce52ty5xtrspag",
+        "rollupAccount": "499da7e673471950c3e5f2fcf3a955bd3fe033ddc1401bb6274a698336ed397d"
+      }
+    ]
+  },
+  "txs": []
+}

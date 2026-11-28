@@ -22,3 +22,17 @@ export const MAGIC_REPORT = "PWR1";
 export const MAGIC_ALERT = "PWA1";
 
 export const ENVELOPE_PURPOSE_EPOCH = 0;
+
+// Testnet run profile (PW_PROFILE). The chain fixes the big costs (rollup
+// stake, submitter bond, 1 QOR minimum deposit); the profile trims the rest.
+//   full : 6 pharmacies, includes the deliberate wrong-root batch so the
+//          watchtower can prove fraud live (slashes half the 1,000 QOR bond).
+//   lean : THRESHOLD pharmacies (3), no fraud batch, one honest batch.
+//          Still shows register, stake, encrypted reports, a batch with an
+//          ML-DSA-87 anchor, the alert and a settlement receipt.
+export const PROFILES = {
+  full: { pharmacies: 6, fraudDemo: true },
+  lean: { pharmacies: THRESHOLD, fraudDemo: false },
+};
+export const PROFILE_NAME = process.env.PW_PROFILE === "full" ? "full" : "lean";
+export const PROFILE = PROFILES[PROFILE_NAME];

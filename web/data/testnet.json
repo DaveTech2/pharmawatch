@@ -1,0 +1,38 @@
+{
+  "network": "qorechain-diana",
+  "rollupId": "pharmawatch-1",
+  "explorer": "https://dashboard.qorechain.io/explorer",
+  "accounts": {
+    "operator": "qor1qkv27hyc2ngm4g5cygt7qszdcfe6u8wgs660m6",
+    "watchtower": "qor1gtpmxkaq9hx2ftsd2tcg5cd4rmdhts336hvda5",
+    "pharmacies": [
+      {
+        "label": "Demo Pharmacy 1",
+        "address": "qor1hycy39mvfp0mk77wyygukjdl6w5e59az7w9v6w"
+      },
+      {
+        "label": "Demo Pharmacy 2",
+        "address": "qor17s9vf6cdexp4lymtqr4328uj4v82tm6q558980"
+      },
+      {
+        "label": "Demo Pharmacy 3",
+        "address": "qor17rvl20wp0fjp04n3szftl536ffh2jyz787ndn8"
+      },
+      {
+        "label": "Demo Pharmacy 4",
+        "address": "qor1em8hvhcenazjyr6zev5zr56ppt6cw7hfs3y4ps"
+      },
+      {
+        "label": "Demo Pharmacy 5",
+        "address": "qor1t4lh0m66qalmjgpgj75aez3hu6cfswfl0jqusa"
+      },
+      {
+        "label": "Demo Pharmacy 6",
+        "address": "qor10ah4gllc46au7gx967k6xmcpce52ty5xtrspag"
+      }
+    ]
+  },
+  "txs": [],
+  "receipts": {},
+  "updatedAt": "2026-11-28T01:58:45.545Z"
+}

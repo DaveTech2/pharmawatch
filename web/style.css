@@ -22,3 +22,5 @@ table { width:100%; border-collapse:collapse; font-size:13px; } th, td { text-al
 .locked { color:var(--mute); } footer { text-align:center; color:var(--mute); font-size:12px; padding:20px; }
 .scroll { max-height:420px; overflow:auto; }
 @media (max-width: 900px) { .grid { grid-template-columns:1fr; } #hero { grid-template-columns:repeat(2,1fr); } }
+.banner { background:linear-gradient(90deg, rgba(53,212,154,.10), rgba(122,162,255,.08)); border:1px solid var(--line); border-radius:12px; padding:10px 16px; margin-bottom:16px; color:var(--mute); font-size:13px; } .banner b { color:var(--ink); }
+.wide { margin-bottom:16px; } a { color:var(--acc); text-decoration:none; } a:hover { text-decoration:underline; } td a.mono { word-break:break-all; }

@@ -4,6 +4,10 @@ A post-quantum private sidechain where pharmacies report adverse drug reactions 
 
 Built for **Build Before Q-Day: The QoreChain Developer Fest**, category **Protocol Builders**. Runs on the QoreChain testnet (`qorechain-diana`) with the Rollup Development Kit (`@qorechain/rdk`). All data is synthetic.
 
+**Live demo:** https://pharmawatch-pink.vercel.app (read-only dashboard, synthetic data, no keys) · **Testnet record:** [docs/TESTNET.md](docs/TESTNET.md)
+
+![PharmaWatch](docs/featured.png)
+
 ## The problem
 
 Pharmacies often see the first signs of a bad drug batch: unusual side effects in a few patients. That signal stays in each pharmacy. Nobody connects the dots until much later. Pooling the reports is hard because they are about patients, and because a shared system needs to resist spam and a dishonest operator.
@@ -54,7 +58,7 @@ Needs Node.js 20 or newer.
 
 ```sh
 npm install
-npm test            # 10 tests
+npm test            # 11 tests
 npm run demo        # the full story on the local settlement model; writes web/data/state.json
 npm run dashboard   # http://localhost:5177  (Public view vs Watchtower view)
 node src/testnet.js status   # read-only check of the diana testnet, no account needed
@@ -64,7 +68,49 @@ node src/testnet.js status   # read-only check of the diana testnet, no account 
 
 `src/localchain.js` is an in-memory model of the QoreChain rules for a qledger-v1 rollup. It calls the RDK's own functions (inbox accumulator, range hash, `executeQledger`, `checkQledgerFraud`, withdrawal leaves) so that what it accepts or refuses matches the chain. It lets the demo and tests run with no funds.
 
-`src/testnet.js` runs the same flow on diana: `init`, `prepare` (createRollup with `qledger-v1` and `based` sequencing, submitter bond, watchtower KEM key), `onboard`, `report`, `batch [cheat]`, `watch`, `receipt`. The operator account needs about 12,010 test QOR (10,000 rollup stake, 1,000 sidechain slot, 1,000 bond, plus fees). The faucet gives 100 QOR a day, so a grant from the fest team is needed. Testnet addresses used will be listed here after the live run.
+`src/testnet.js` runs the same flow on diana: `init`, `budget`, `fund`, `prepare` (createRollup with `qledger-v1` and `based` sequencing, or reuse ours; submitter bond; watchtower KEM key), `onboard`, `report`, `batch [cheat]`, `watch`, `receipt`, or `run` for all of it. Keys live in the gitignored `keys/` folder (0600) and are never printed. Every transaction is appended to `docs/testnet-log.json`, which regenerates [docs/TESTNET.md](docs/TESTNET.md) and the dashboard's live panel.
+
+`PW_PROFILE` picks how much test QOR the run burns. The chain itself fixes the big items (10,000 QOR rollup stake, 1% burned at creation; 1,000 QOR submitter bond; 1 QOR minimum deposit), so the profile trims everything else:
+
+| profile | pharmacies | live fraud proof | operator needs |
+| --- | --- | --- | --- |
+| `lean` (default) | 3 (= alert threshold) | no (fraud proof shown on the local model) | about 11,014 QOR |
+| `full` | 6 | yes, slashes half the bond | about 11,021 QOR + 500 to re-bond |
+
+Only the operator needs outside funds; `fund` passes fees and deposits on to the watchtower and pharmacies, so one grant covers the run. If the rollup already exists under the operator, `prepare` reuses it instead of paying the stake again.
+
+### Testnet accounts
+
+| role | address |
+| --- | --- |
+| operator | [`qor1qkv27hyc2ngm4g5cygt7qszdcfe6u8wgs660m6`](https://dashboard.qorechain.io/explorer/address/qor1qkv27hyc2ngm4g5cygt7qszdcfe6u8wgs660m6) |
+| watchtower | [`qor1gtpmxkaq9hx2ftsd2tcg5cd4rmdhts336hvda5`](https://dashboard.qorechain.io/explorer/address/qor1gtpmxkaq9hx2ftsd2tcg5cd4rmdhts336hvda5) |
+| pharmacy 0 | [`qor1hycy39mvfp0mk77wyygukjdl6w5e59az7w9v6w`](https://dashboard.qorechain.io/explorer/address/qor1hycy39mvfp0mk77wyygukjdl6w5e59az7w9v6w) |
+| pharmacy 1 | [`qor17s9vf6cdexp4lymtqr4328uj4v82tm6q558980`](https://dashboard.qorechain.io/explorer/address/qor17s9vf6cdexp4lymtqr4328uj4v82tm6q558980) |
+| pharmacy 2 | [`qor17rvl20wp0fjp04n3szftl536ffh2jyz787ndn8`](https://dashboard.qorechain.io/explorer/address/qor17rvl20wp0fjp04n3szftl536ffh2jyz787ndn8) |
+
+Rollup id `pharmawatch-1`. The operator is waiting for a testnet grant; transaction hashes are added to [docs/TESTNET.md](docs/TESTNET.md) as the live run goes.
+
+## How it's made
+
+**Architecture.** PharmaWatch is an optimistic rollup on QoreChain using the `qledger-v1` execution VM with based sequencing. QoreChain is the settlement and ordering layer: every pharmacy post goes through the rollup inbox on L1, so the operator cannot reorder, drop or invent reports. Four roles, each its own key set:
+
+- **Pharmacy**: an ML-DSA-44 key that is also its 32-byte qledger account id. It registers the key with a signed proof of possession, deposits a stake into its rollup account, then posts reports. A report is an RDK envelope sealed with ML-KEM-1024 to the watchtower, plus a salted SHAKE-256 commitment to (drug, lot, reaction class), all signed ML-DSA-44.
+- **Operator**: creates the rollup, bonds as submitter, plans batches with `planQledgerBatch` and submits them; the RDK signs each batch anchor with ML-DSA-87.
+- **Watchtower**: registers its ML-KEM-1024 key on chain, replays every batch from the inbox (`fetchQledgerEntries`, `executeQledger`), challenges a wrong root with `buildQledgerFraudProof` + `challengeBatch`, decrypts reports addressed to it and runs the cluster rule (3 distinct staked pharmacies, same lot, 600 blocks).
+- **Anyone**: verifies an alert from public chain data only (`src/alert.js`): registration, signatures, stake at report time, commitments opening to the lot, distinctness, window and inclusion in a committed batch. Settlement receipts are rebuilt and checked with `buildSettlementReceipt` / `verifySettlementReceipt`.
+
+**Kits and network features used.** The QoreChain Rollup Development Kit `@qorechain/rdk` 0.9.0: `createRollup` (qledger-v1, based), `bondRollupSubmitter`, `depositToRollup`, `postRollupData`, `submitBatch` with ML-DSA-87 anchors, `challengeBatch` fraud proofs, qledger withdrawals with `qledgerWithdrawalProof` Merkle proofs (exercised on the local model; the testnet withdraw step comes after the first batch is final), `registerKemKey` + `sealEnvelope` / `openEnvelope`, settlement receipts, and hybrid post-quantum transaction signing (`pqcKeypairFromEnv`, `MsgRegisterPQCKeyV2`). Network features: QoreChain's PQC account keys, the on-chain KEM key registry, the rollup inbox accumulator, the 1 h challenge window and bond slashing, posted-data fees and retention. `@noble/post-quantum` supplies ML-DSA-44/87 for the app-level signatures.
+
+**What was hard.**
+
+- *Privacy vs. verifiability.* Alerts have to be checkable by anyone, but reports must stay sealed. The fix was a salted commitment per report: the alert reveals only the salt and reaction class for the triggering reports, so the public can open the commitment to the lot without ever seeing patient fields.
+- *Spam and Sybils without identity.* One pharmacy must count once per lot, and only while staked. Reports are tied to the ML-DSA-44 account id, and the watchtower checks the rollup balance at the report's inbox position, not at alert time.
+- *Size.* ML-DSA and ML-KEM objects are large (a registration is about 3.7 KB, a report about 4.5 KB), so wire formats are tight binary with magic tags, and qledger-v1 skips any post that is not a ledger tx, so reports are committed in each batch's data hash without touching balances.
+- *Testing a chain we could not afford to run all day.* The live flow needs over 11,000 test QOR, so `src/localchain.js` models the settlement rules by calling the RDK's own functions; the same code paths then run on diana through `src/testnet.js`.
+- *Cost.* The run profiles, single-account funding and rollup reuse bring the live run down to the chain's fixed stake and bond plus about 14 QOR.
+
+**Live demo.** The dashboard (`web/`) is static: it reads `web/data/state.json` from `npm run demo` and `web/data/testnet.json` from the testnet log. It is deployed read-only at https://pharmawatch-pink.vercel.app.
 
 ## Layout
 
@@ -78,10 +124,10 @@ src/operator.js     batch builder, ML-DSA-87 anchor
 src/localchain.js   local model of the settlement rules, local receipts
 src/synthetic.js    seeded synthetic pharmacies and cases
 src/scenario.js     the end-to-end story
-src/testnet.js      the same flow on qorechain-diana
+src/testnet.js      the same flow on qorechain-diana (keys in gitignored keys/)
 web/                dashboard
 test/               node:test suite
-docs/               threat model, requirement mapping
+docs/               threat model, requirement mapping, TESTNET.md, featured.png
 ```
 
 ## Credits
