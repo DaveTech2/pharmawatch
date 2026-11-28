@@ -54,8 +54,8 @@ export function mountPrism(canvas) {
     canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     const mobile = W < 900;
-    const s = mobile ? Math.min(W * 0.66, H * 0.36) : Math.min(H * 0.6, W * 0.36);
-    const cx = mobile ? W * 0.56 : W * 0.66, cy = mobile ? H * 0.3 : H * 0.53;
+    const s = mobile ? Math.min(W * 0.78, H * 0.78) : Math.min(H * 0.7, W * 0.36);
+    const cx = mobile ? W * 0.54 : W * 0.66, cy = mobile ? H * 0.52 : H * 0.52;
     const h = s * Math.sqrt(3) / 2;
     tri = [[cx, cy - h * 2 / 3], [cx + s / 2, cy + h / 3], [cx - s / 2, cy + h / 3]];
     soft.width = Math.max(1, Math.round(W * SOFT)); soft.height = Math.max(1, Math.round(H * SOFT));
