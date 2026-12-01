@@ -26,6 +26,9 @@ table { width:100%; border-collapse:collapse; font-size:13px; } th, td { text-al
 .wide { margin-bottom:16px; } a { color:var(--acc); text-decoration:none; } a:hover { text-decoration:underline; } td a.mono { word-break:break-all; }
 .brand a.back { font:13px "Geist", sans-serif; color:var(--mute); border:1px solid var(--line); border-radius:8px; padding:4px 10px; }
 .brand a.back:hover { color:#fff; }
+.trylink { font-size:13px; color:var(--ok); border:1px solid rgba(110,231,160,.45); border-radius:8px; padding:7px 14px; margin-right:6px; font-weight:550; }
+.trylink:hover { text-decoration:none; opacity:.9; }
+@media (max-width: 720px) { .trylink { grid-column:1/-1; text-align:center; margin:0; } }
 .logo { color:#fff; display:inline-grid; } .stat b { font-family:"Instrument Serif", serif; font-weight:400; font-size:34px; line-height:1.1; }
 .card { border-radius:14px; } .card h2 { font-weight:550; letter-spacing:-.01em; }
 .alert { border-color:rgba(255,107,122,.4); background:rgba(255,107,122,.05); }

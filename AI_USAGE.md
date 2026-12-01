@@ -23,6 +23,7 @@ PharmaWatch was built by David Chinonso Obasi (GitHub: DaveTech2) working with a
 
 - All data is synthetic. No real patient or pharmacy data is used anywhere.
 - The live demo site is a replay of the local settlement model plus the testnet account list. It does not read from the chain.
+- The playground at `/try/` runs real post-quantum crypto in the visitor's browser, but on a local model of the rollup inbox. Its envelope is a simplified browser version (ML-KEM-1024 + AES-256-GCM), not the RDK's `sealEnvelope`.
 - The testnet commands in `src/testnet.js` are written and the offline parts are tested, but they have not run against the chain yet because the operator account has no test QOR. `docs/TESTNET.md` lists transactions only once they exist.
 - The post-quantum cryptography comes from `@qorechain/rdk` and `@noble/post-quantum`. Nothing was implemented from scratch.
 

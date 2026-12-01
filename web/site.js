@@ -11,7 +11,7 @@ const TABS = [
   "Report a bad reaction in a sealed envelope. Only the watchtower can open it.",
   "Read every post, catch a dishonest operator, and raise the alert when three pharmacies agree.",
   "Check any alert yourself, from public chain data. No patient field is ever revealed.",
-  "<code>npm i &amp;&amp; npm run demo &amp;&amp; npm run dashboard</code>",
+  '<a href="try/" style="color:#fff;border-bottom:1px solid rgba(255,255,255,.4)">Open the playground</a>: real post-quantum keys in your browser. Or <code>npm i &amp;&amp; npm run demo</code>',
 ];
 const tabs = [...document.querySelectorAll(".tabs button")], bar = $("#tabbar"), tt = $("#tabtext");
 function selectTab(i) {
@@ -115,7 +115,11 @@ function navState() {
   nav.classList.toggle("solid", scrollY > 40 && !light);
 }
 addEventListener("scroll", navState, { passive: true }); navState();
-addEventListener("keydown", (e) => { if ((e.key === "d" || e.key === "D") && !e.metaKey && !e.ctrlKey && !/input|textarea/i.test(e.target.tagName)) location.href = "demo/"; });
+addEventListener("keydown", (e) => {
+  if (e.metaKey || e.ctrlKey || e.altKey || /input|textarea|select/i.test(e.target.tagName)) return;
+  if (e.key === "t" || e.key === "T") location.href = "try/";
+  if (e.key === "d" || e.key === "D") location.href = "demo/";
+});
 
 // reveal on scroll
 const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); } }), { threshold: 0.15 });

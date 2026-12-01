@@ -4,7 +4,7 @@ A post-quantum private sidechain where pharmacies report adverse drug reactions 
 
 Built for **Build Before Q-Day: The QoreChain Developer Fest**, category **Protocol Builders**. Runs on the QoreChain testnet (`qorechain-diana`) with the Rollup Development Kit (`@qorechain/rdk`). All data is synthetic.
 
-**Live demo:** https://pharmawatch-pink.vercel.app (read-only dashboard, synthetic data, no keys) · **Testnet record:** [docs/TESTNET.md](docs/TESTNET.md)
+**Live demo:** https://pharmawatch-pink.vercel.app · **Try it yourself:** [/try/](https://pharmawatch-pink.vercel.app/try/) (run a pharmacy in your browser with real ML-DSA and ML-KEM keys, raise an alert, then try to fake one) · **Testnet record:** [docs/TESTNET.md](docs/TESTNET.md)
 
 ![PharmaWatch](docs/featured.png)
 
@@ -110,7 +110,7 @@ Rollup id `pharmawatch-1`. The operator is waiting for a testnet grant; transact
 - *Testing a chain we could not afford to run all day.* The live flow needs over 11,000 test QOR, so `src/localchain.js` models the settlement rules by calling the RDK's own functions; the same code paths then run on diana through `src/testnet.js`.
 - *Cost.* The run profiles, single-account funding and rollup reuse bring the live run down to the chain's fixed stake and bond plus about 14 QOR.
 
-**Live site.** `web/` is a static site with no build step and no dependencies. The landing page has a hand-written Canvas 2D hero (a glass prism that refracts a beam per wavelength with Snell's law and follows the pointer), a step-by-step walkthrough with one animated scene per protocol step and the real code behind it, and the live testnet panel from `web/data/testnet.json`. The dashboard lives at `/demo/` and replays `web/data/state.json` from `npm run demo`. Deployed at https://pharmawatch-pink.vercel.app.
+**Live site.** `web/` is a static site with no build step and no dependencies. The landing page has a hand-written Canvas 2D hero (a glass prism that refracts a beam per wavelength with Snell's law and follows the pointer), a step-by-step walkthrough with one animated scene per protocol step and the real code behind it, and the live testnet panel from `web/data/testnet.json`. The dashboard lives at `/demo/` and replays `web/data/state.json` from `npm run demo`. The playground at `/try/` lets visitors run the protocol themselves: it loads `@noble/post-quantum` 0.7.1 (the same version as the Node code) from a CDN, gives the visitor an ML-DSA-44 pharmacy key, seals each report with ML-KEM-1024 to an in-browser watchtower, counts distinct staked pharmacies per batch, signs alerts with ML-DSA-87, and verifies them from the public inbox. Visitors can try spam, unstaked and forged reports, flip bytes in posts, and edit alert JSON to watch verification fail. The chain there is a local model (`web/try/engine.js`); nothing is sent anywhere. Deployed at https://pharmawatch-pink.vercel.app.
 
 ## Layout
 
@@ -126,7 +126,7 @@ src/synthetic.js    seeded synthetic pharmacies and cases
 src/scenario.js     the end-to-end story
 src/withdrawals.js  leave posts, withdrawal claims and Merkle proof checks
 src/testnet.js      the same flow on qorechain-diana (keys in gitignored keys/)
-web/                site (index.html, prism.js, scenes.js) and dashboard (demo/)
+web/                site (index.html, prism.js, scenes.js), dashboard (demo/) and playground (try/)
 test/               node:test suite
 docs/               threat model, requirement mapping, TESTNET.md, featured.png
 ```

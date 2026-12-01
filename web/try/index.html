@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>Try PharmaWatch · run a pharmacy, raise an alert, try to break it</title>
+<meta name="description" content="A hands-on PharmaWatch playground. Generate a post-quantum pharmacy key, seal a report with ML-KEM-1024, watch the watchtower raise an ML-DSA-87 signed alert, then try to forge or tamper with it. Runs in your browser." />
+<meta name="theme-color" content="#050505" />
+<meta property="og:title" content="Try PharmaWatch: run a pharmacy, raise an alert, try to break it" />
+<meta property="og:description" content="Real post-quantum crypto in your browser: seal reports, trigger a bad-lot alert, then try to fake one." />
+<meta property="og:image" content="https://raw.githubusercontent.com/DaveTech2/pharmawatch/master/docs/featured.png" />
+<meta name="twitter:card" content="summary_large_image" />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23050505'/%3E%3Cpath d='M16 7 26 24H6Z' fill='none' stroke='white' stroke-width='2.4' stroke-linejoin='round'/%3E%3C/svg%3E" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link rel="preconnect" href="https://esm.sh" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@300..700&family=Geist+Mono:wght@400;500&family=Instrument+Serif&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="../demo/style.css" />
+<link rel="stylesheet" href="try.css" />
+</head>
+<body>
+<header>
+  <div class="brand"><a class="back" href="../">← Home</a><span class="word"><span class="logo"><svg viewBox="0 0 24 24" width="16" height="16"><path d="M12 3.5 21.5 20h-19Z" fill="currentColor"/></svg></span> PharmaWatch</span><small>playground</small></div>
+  <div class="view">
+    <a class="hbtn" href="../demo/">Full replay</a>
+    <button class="hbtn" id="reset" type="button">Start over</button>
+  </div>
+</header>
+<main>
+  <div class="banner" id="banner"><span class="spin"></span> Loading post-quantum crypto into your browser…</div>
+
+  <section class="card wide quests" id="quests">
+    <div class="quests-head"><h2>Things to try</h2><span class="hint" id="questCount">0 of 6</span></div>
+    <ol id="questList"></ol>
+  </section>
+
+  <section class="grid play">
+    <div class="col">
+      <div class="card" id="me">
+        <h2><span class="step">1</span> Your pharmacy</h2>
+        <div class="body"></div>
+      </div>
+      <div class="card" id="file">
+        <h2><span class="step">2</span> File a report</h2>
+        <form class="body" id="reportForm" autocomplete="off">
+          <label>Medicine<select id="fDrug"></select></label>
+          <label>Batch (lot)<input id="fLot" list="lotList" maxlength="24" spellcheck="false" /><datalist id="lotList"></datalist></label>
+          <label>Reaction<select id="fReaction"></select></label>
+          <div class="row2">
+            <label>Severity<select id="fSeverity"><option value="serious">serious</option><option value="mild">mild</option></select></label>
+            <label>Age band<select id="fAge"><option>0-11</option><option>12-17</option><option selected>18-39</option><option>40-64</option><option>65+</option></select></label>
+          </div>
+          <button class="go" id="fSubmit" type="submit" disabled>Seal and post report</button>
+          <p class="hint formhint" id="fHint">Make your pharmacy key first.</p>
+        </form>
+        <div id="receipt"></div>
+      </div>
+      <div class="card" id="others">
+        <h2><span class="step">3</span> Other pharmacies <span class="hint">they report whatever medicine and batch is in your form</span></h2>
+        <div class="body"></div>
+        <div class="tools">
+          <button class="sbtn" id="noise" type="button">Add background noise</button>
+          <button class="sbtn" id="skip" type="button">Skip ahead 700 blocks</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="col">
+      <div class="card" id="wt">
+        <h2>Watchtower <span class="hint" id="wtKey"></span></h2>
+        <div class="body"><div id="meters"></div><div id="wtLog"></div></div>
+      </div>
+      <div class="card" id="alertsCard">
+        <h2>Alerts <span class="hint">signed ML-DSA-87, checkable by anyone</span></h2>
+        <div class="body" id="alerts"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="card wide" id="inbox">
+    <h2>Rollup inbox <span class="hint" id="chainInfo"></span>
+      <span class="seg" role="tablist"><button data-v="public" class="on" type="button">What the public sees</button><button data-v="watchtower" type="button">What the watchtower opens</button></span>
+    </h2>
+    <div class="body"></div>
+  </section>
+</main>
+<div class="toasts" id="toasts" aria-live="polite"></div>
+<footer>Everything here runs in your browser on a local model of the rollup. Nothing is sent anywhere, and all cases are made up. <a href="https://github.com/DaveTech2/pharmawatch">Source on GitHub</a></footer>
+<script src="app.js" type="module"></script>
+</body>
+</html>
