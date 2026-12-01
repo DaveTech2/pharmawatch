@@ -1,5 +1,6 @@
 /* Playground additions on top of ../demo/style.css */
 .view { display:flex; gap:6px; }
+.view .hbtn { margin:0; }
 .hbtn { background:transparent; color:var(--mute); border:1px solid var(--line); padding:7px 14px; border-radius:8px; cursor:pointer; font:inherit; font-size:13px; text-decoration:none; }
 .hbtn:hover { color:#fff; border-color:#444; text-decoration:none; }
 

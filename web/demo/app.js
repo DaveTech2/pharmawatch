@@ -59,7 +59,7 @@ function render() {
     $("#liveHint").textContent = L.txs.length ? `${L.txs.length} transactions recorded` : "accounts ready, waiting for the testnet grant";
     $("#live .body").innerHTML = `<div class="scroll-x"><table><tr><th>role</th><th>address</th></tr>
       <tr><td>operator</td><td>${acc(L.accounts.operator)}</td></tr><tr><td>watchtower</td><td>${acc(L.accounts.watchtower)}</td></tr>
-      ${L.accounts.pharmacies.slice(0, 3).map((p, i) => `<tr><td>pharmacy ${i}</td><td>${acc(p.address)}</td></tr>`).join("")}</table></div>
+      ${L.accounts.pharmacies.slice(0, 3).map((p, i) => `<tr><td>pharmacy ${i + 1}</td><td>${acc(p.address)}</td></tr>`).join("")}</table></div>
       ${L.txs.length ? `<div class="scroll-x" style="margin-top:10px"><table><tr><th>step</th><th>block</th><th>tx</th></tr>${L.txs.map((t) => `<tr><td>${t.what}</td><td>${t.height}</td><td><a class="mono" href="${L.explorer}/tx/${t.hash}" target="_blank" rel="noopener" title="${t.hash}">${shortId(t.hash, 16)}</a></td></tr>`).join("")}</table></div>`
         : `<div class="hint" style="margin-top:10px">Rollup <span class="mono">${L.rollupId}</span> is created once the operator holds the chain's 10,000 QOR rollup stake and 1,000 QOR submitter bond.</div>`}`;
   } else $("#live").remove();

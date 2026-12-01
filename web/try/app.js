@@ -114,14 +114,17 @@ async function postReport(p, opts = {}, reaction) {
 $("#fDrug").addEventListener("change", () => syncLots(true));
 $("#reportForm").addEventListener("submit", async (ev) => {
   ev.preventDefault();
-  if (!me) return;
+  if (!en || !me) return;
   const btn = $("#fSubmit"); btn.disabled = true; btn.textContent = "Sealing…";
-  await new Promise((r) => setTimeout(r, 30));
-  const r = await postReport(me);
-  lastReceipt = { ...r, body: formBody() };
-  quest("file");
-  btn.textContent = "Seal and post report";
-  await after(await en.watch());
+  try {
+    await new Promise((r) => setTimeout(r, 30));
+    const r = await postReport(me);
+    lastReceipt = { ...r, body: formBody() };
+    quest("file");
+    await after(await en.watch());
+  } catch (e) {
+    console.error(e); toast("Something went wrong sealing that report. Try again.", "bad");
+  } finally { btn.textContent = "Seal and post report"; btn.disabled = !me; }
 });
 
 document.addEventListener("click", async (ev) => {
@@ -152,7 +155,9 @@ document.addEventListener("click", async (ev) => {
   } finally { b.disabled = false; }
 });
 $("#noise").addEventListener("click", async () => {
-  const staked = others.filter((p) => en.balanceOf(p) > 0n);
+  if (!en) return;
+  const staked = [...others, ...(me ? [me] : [])].filter((p) => en.balanceOf(p) > 0n);
+  if (!staked.length) { toast("Every pharmacy is unstaked, so there is nobody to report. Stake one first."); return; }
   for (let k = 0; k < 3; k++) {
     const p = staked[Math.floor(Math.random() * staked.length)];
     const drug = Object.keys(DRUGS)[Math.floor(Math.random() * 5)], lots = DRUGS[drug];
@@ -162,32 +167,39 @@ $("#noise").addEventListener("click", async () => {
   toast("3 everyday mild reports from random pharmacies");
   await after(await en.watch());
 });
-$("#skip").addEventListener("click", () => { en.advance(700); toast("700 blocks later (about 70 minutes). Older reports fall out of the window."); renderAll(); });
-$("#reset").addEventListener("click", () => { done.clear(); sessionStorageSet("pw-quests", "[]"); start(); toast("Fresh chain, fresh keys"); });
+$("#skip").addEventListener("click", () => {
+  if (!en) return; en.advance(700); toast("700 blocks later (about 70 minutes). Older reports fall out of the window."); renderAll(); });
+$("#reset").addEventListener("click", () => {
+  if (!pq) return; done.clear(); sessionStorageSet("pw-quests", "[]"); start(); toast("Fresh chain, fresh keys"); });
 document.querySelectorAll(".seg button").forEach((b) => b.addEventListener("click", () => {
-  view = b.dataset.v; document.querySelectorAll(".seg button").forEach((x) => x.classList.toggle("on", x === b)); renderInbox();
+  view = b.dataset.v; document.querySelectorAll(".seg button").forEach((x) => x.classList.toggle("on", x === b)); if (en) renderInbox();
 }));
 
 // ---------- faking alerts
 function fake(kind) {
   const a = en.state.alerts[sel]; if (!a) return;
-  const j = JSON.parse(edit?.json ?? a.json);
+  if (kind !== "restore") syncEdit(a);
+  let j;
+  try { j = JSON.parse(edit?.json ?? a.json); } catch { toast("The alert JSON does not parse. Fix it or press Restore."); return; }
   let sig = edit?.sig ?? a.sig;
   if (kind === "lot") { const lots = DRUGS[j.drug] || []; j.lot = lots.find((l) => l !== j.lot) || j.lot + "X"; }
-  if (kind === "drop") { j.reports = j.reports.slice(0, -1); j.threshold = j.reports.length; }
-  if (kind === "salt") { const r = j.reports[0]; r.reaction = r.reaction === "nausea" ? "anaphylaxis" : "nausea"; }
+  if (kind === "drop" && Array.isArray(j.reports)) { j.reports = j.reports.slice(0, -1); j.threshold = j.reports.length; }
+  if (kind === "salt" && Array.isArray(j.reports) && j.reports[0]) { const r = j.reports[0]; r.reaction = r.reaction === "nausea" ? "anaphylaxis" : "nausea"; }
   if (kind === "sig") { const k = 40; sig = sig.slice(0, k) + ((parseInt(sig[k], 16) ^ 1).toString(16)) + sig.slice(k + 1); }
-  if (kind === "restore") { edit = null; renderAlerts(); runVerify(); return; }
+  if (kind === "restore") { $("#alertJson")?.remove(); edit = null; renderAlerts(); runVerify(); return; }
   edit = { json: kind === "sig" ? (edit?.json ?? a.json) : JSON.stringify(j), sig };
   renderAlerts(); runVerify();
 }
+function syncEdit(a) {
+  const ta = $("#alertJson"); if (!ta || ta.dataset.sel !== String(sel)) return;
+  let compact = ta.value.trim(); try { compact = JSON.stringify(JSON.parse(compact)); } catch {}
+  const sig = edit?.sig ?? a.sig;
+  edit = compact !== a.json || sig !== a.sig ? { json: compact, sig } : null;
+}
 function runVerify() {
   const a = en.state.alerts[sel]; if (!a) return;
-  const ta = $("#alertJson");
-  const json = ta ? ta.value.trim() : a.json;
-  let compact = json; try { compact = JSON.stringify(JSON.parse(json)); } catch {}
+  syncEdit(a);
   const sig = edit?.sig ?? a.sig;
-  if (compact !== a.json || sig !== a.sig) edit = { json: compact, sig };
   const t0 = performance.now();
   const v = en.verifyAlert(edit ? edit.json : a.json, sig);
   const out = $("#verifyOut");
@@ -278,8 +290,11 @@ function renderAlerts() {
     el.innerHTML = `<div class="empty"><div class="ring"></div><p>No alert yet.</p><p class="hint">${THRESHOLD} different staked pharmacies need to report the same batch within ${WINDOW_BLOCKS} blocks. Report one yourself, then ask two others to report the same batch.</p></div>`;
     return;
   }
-  const a = A[sel] ?? A[A.length - 1];
-  const shown = edit ? JSON.stringify(JSON.parse(edit.json), null, 2) : JSON.stringify(JSON.parse(a.json), null, 2);
+  if (!A[sel]) sel = A.length - 1;
+  const a = A[sel];
+  syncEdit(a); // keep unsaved hand edits when something else re-renders the page
+  let shown = edit ? edit.json : a.json;
+  try { shown = JSON.stringify(JSON.parse(shown), null, 2); } catch {}
   el.innerHTML = `${A.length > 1 ? `<div class="tabsel">${A.map((x, i) => `<button class="sbtn ${i === sel ? "on" : ""}" data-act="sel" data-i="${i}" type="button">${esc(x.alert.lot)}</button>`).join("")}</div>` : ""}
     <div class="alert"><h3>⚠ ${esc(a.alert.drug)} · batch ${esc(a.alert.lot)}</h3>
       <div>${a.alert.reports.length} independent staked pharmacies inside ${a.alert.windowBlocks} blocks. Reactions: ${a.reactions.map(esc).join(", ")}.</div>
@@ -294,7 +309,7 @@ function renderAlerts() {
         <button class="sbtn" data-act="fake" data-kind="sig" type="button">Flip a signature bit</button>
         <button class="sbtn ghost" data-act="fake" data-kind="restore" type="button">Restore</button>
       </div>
-      <textarea id="alertJson" spellcheck="false" aria-label="Alert JSON, editable">${esc(shown)}</textarea>
+      <textarea id="alertJson" data-sel="${sel}" spellcheck="false" aria-label="Alert JSON, editable">${esc(shown)}</textarea>
       <div class="inline"><button class="go" data-act="verify" type="button">Verify from public data</button><button class="sbtn ghost" data-act="copy" type="button">Copy alert</button>${edit ? `<span class="pill warn">edited</span>` : ""}</div>
       <div id="verifyOut"></div>
       <p class="hint">Verification uses only the public inbox and the watchtower's public key, never the sealed cases. Tip: flip a byte of one of the alert's reports in the inbox below, then verify the untouched alert.</p>
