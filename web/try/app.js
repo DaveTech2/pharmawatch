@@ -188,6 +188,7 @@ function fake(kind) {
   if (kind === "sig") { const k = 40; sig = sig.slice(0, k) + ((parseInt(sig[k], 16) ^ 1).toString(16)) + sig.slice(k + 1); }
   if (kind === "restore") { $("#alertJson")?.remove(); edit = null; renderAlerts(); runVerify(); return; }
   edit = { json: kind === "sig" ? (edit?.json ?? a.json) : JSON.stringify(j), sig };
+  $("#alertJson")?.remove(); // the textarea still shows the old JSON; drop it so the re-render keeps this edit
   renderAlerts(); runVerify();
 }
 function syncEdit(a) {
